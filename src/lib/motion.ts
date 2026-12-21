@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Variants } from "framer-motion";
 
 export const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as [
@@ -13,7 +13,7 @@ export const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as [
 export const SPRING_SNAPPY = {
   type: "spring" as const,
   stiffness: 420,
-  damping: 34,
+  damping: 36,
 };
 
 export const SPRING_SHEET = {
@@ -28,44 +28,35 @@ export const SPRING_TAP = {
   damping: 28,
 };
 
-export const SPRING_TILT = {
-  stiffness: 180,
-  damping: 22,
-};
+export const VIEWPORT_ONCE = {
+  once: true,
+  amount: "some",
+  margin: "-30px",
+} as const;
 
-export const SPRING_MAGNETIC = {
-  stiffness: 260,
-  damping: 20,
-  mass: 0.4,
-};
+export const FINE_POINTER_QUERY =
+  "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
 
-export const SPRING_SCROLL_3D = {
-  stiffness: 95,
-  damping: 22,
-  mass: 0.9,
-};
-
-export function useMediaMinWidth(minWidthPx = 768) {
-  const [matches, setMatches] = useState(false);
+/**
+ * SSR-safe responsive viewport check (defaults to false on SSR/first render).
+ * Updates via matchMedia listener with clean teardown.
+ */
+export function useIsDesktop(minWidthPx = 768) {
+  const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
     const query = window.matchMedia(`(min-width: ${minWidthPx}px)`);
-    const update = () => setMatches(query.matches);
+    const update = () => setIsDesktop(query.matches);
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, [minWidthPx]);
 
-  return matches;
+  return isDesktop;
 }
 
-export const VIEWPORT_ONCE = {
-  once: true,
-  amount: 0.12,
-} as const;
-
 export function createStaggerContainer(
-  staggerChildren = 0.08,
+  staggerChildren = 0.05,
   delayChildren = 0
 ): Variants {
   return {
@@ -77,43 +68,136 @@ export function createStaggerContainer(
 }
 
 export const editorialRise: Variants = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.65, ease: EDITORIAL_EASE },
+    transition: { duration: 0.35, ease: EDITORIAL_EASE },
   },
 };
 
-export const maskedLineReveal: Variants = {
-  hidden: { y: "110%", clipPath: "inset(0 0 100% 0)" },
-  visible: (index: number) => ({
-    y: "0%",
-    clipPath: "inset(0 0 0% 0)",
-    transition: {
-      duration: 0.72,
-      delay: 0.08 + index * 0.08,
-      ease: EDITORIAL_EASE,
-    },
-  }),
+export const sectionReveal: Variants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.32, ease: EDITORIAL_EASE },
+  },
 };
 
 /**
- * Returns true only on desktop viewports (>= 1024px) with a fine hover pointer.
- * Keeps cursor tilt and magnetic micro-interactions disabled on touch devices.
+ * Lightweight desktop-only 3D hover tilt using direct DOM transform mutation
+ * throttled with requestAnimationFrame. Zero React re-renders, zero listeners
+ * on touch/coarse-pointer devices or when prefers-reduced-motion is enabled.
  */
-export function useFinePointer(minWidthPx = 1024) {
-  const [isFine, setIsFine] = useState(false);
+export function useSubtleTilt<T extends HTMLElement>(
+  maxDeg = 4,
+  perspective = 1400
+): RefObject<T | null> {
+  const ref = useRef<T | null>(null);
 
   useEffect(() => {
-    const query = window.matchMedia(
-      `(min-width: ${minWidthPx}px) and (hover: hover) and (pointer: fine)`
-    );
-    const update = () => setIsFine(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, [minWidthPx]);
+    const el = ref.current;
+    if (!el || typeof window === "undefined") return;
 
-  return isFine;
+    const fineQuery = window.matchMedia(FINE_POINTER_QUERY);
+    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    let rafId: number | null = null;
+    let resetTimer: number | null = null;
+    let attached = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    const applyTilt = () => {
+      rafId = null;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const nx = (lastX - rect.left) / rect.width - 0.5;
+      const ny = (lastY - rect.top) / rect.height - 0.5;
+      const ry = Math.max(-maxDeg, Math.min(maxDeg, nx * maxDeg * 2));
+      const rx = Math.max(-maxDeg, Math.min(maxDeg, -ny * maxDeg * 2));
+      el.style.transform = `perspective(${perspective}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    };
+
+    const handleEnter = () => {
+      if (resetTimer !== null) {
+        window.clearTimeout(resetTimer);
+        resetTimer = null;
+      }
+      el.style.willChange = "transform";
+      el.style.transition = "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)";
+    };
+
+    const handleMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(applyTilt);
+      }
+    };
+
+    const handleLeave = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      el.style.transition = "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.transform = `perspective(${perspective}px) rotateX(0deg) rotateY(0deg)`;
+      resetTimer = window.setTimeout(() => {
+        el.style.transform = "";
+        el.style.transition = "";
+        el.style.willChange = "";
+        resetTimer = null;
+      }, 380);
+    };
+
+    const attach = () => {
+      if (attached) return;
+      attached = true;
+      el.addEventListener("pointerenter", handleEnter);
+      el.addEventListener("pointermove", handleMove, { passive: true });
+      el.addEventListener("pointerleave", handleLeave);
+    };
+
+    const detach = () => {
+      if (!attached) return;
+      attached = false;
+      el.removeEventListener("pointerenter", handleEnter);
+      el.removeEventListener("pointermove", handleMove);
+      el.removeEventListener("pointerleave", handleLeave);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (resetTimer !== null) {
+        window.clearTimeout(resetTimer);
+        resetTimer = null;
+      }
+      el.style.transform = "";
+      el.style.transition = "";
+      el.style.willChange = "";
+    };
+
+    const sync = () => {
+      if (fineQuery.matches && !reducedQuery.matches) {
+        attach();
+      } else {
+        detach();
+      }
+    };
+
+    sync();
+    fineQuery.addEventListener("change", sync);
+    reducedQuery.addEventListener("change", sync);
+
+    return () => {
+      fineQuery.removeEventListener("change", sync);
+      reducedQuery.removeEventListener("change", sync);
+      detach();
+    };
+  }, [maxDeg, perspective]);
+
+  return ref;
 }

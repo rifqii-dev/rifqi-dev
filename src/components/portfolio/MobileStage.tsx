@@ -5,12 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
-  useMotionTemplate,
-  useMotionValue,
   useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
 } from "framer-motion";
 import {
   ArrowUpRight,
@@ -33,12 +28,7 @@ import {
   sonaraTracks,
   type SonaraTrack,
 } from "@/data/sonara";
-import {
-  SPRING_SCROLL_3D,
-  SPRING_SNAPPY,
-  SPRING_TAP,
-  useFinePointer,
-} from "@/lib/motion";
+import { SPRING_SNAPPY, SPRING_TAP } from "@/lib/motion";
 import SonaraApp, {
   Equalizer,
   type SonaraEqMode,
@@ -823,7 +813,6 @@ function HomeScreen({
             className={`inline-flex items-center gap-1.5 rounded-full ${GLASS_CHROME} px-2.5 py-1 text-[7px] font-semibold uppercase tracking-[0.12em] text-white/85`}
           >
             <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1ED760] opacity-65 motion-reduce:animate-none" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#1ED760]" />
             </span>
             DEMO INTERAKTIF • UI PREVIEW
@@ -1190,7 +1179,6 @@ export default function MobileStage({
   highlighted = false,
 }: MobileStageProps) {
   const shouldReduce = useReducedMotion();
-  const allowGlare = useFinePointer();
   const { time, shortDate } = useClock();
   const activeApp =
     selectedAppId === "sonara" ? getMobileApp("sonara") : null;
@@ -1213,7 +1201,6 @@ export default function MobileStage({
   const [sonaraTab, setSonaraTab] = useState<SonaraTab>("beranda");
   const [sonaraView, setSonaraView] = useState<SonaraView>("tabs");
 
-  const phoneStageRef = useRef<HTMLDivElement | null>(null);
   const ytMountRef = useRef<HTMLDivElement | null>(null);
   const ytPlayerRef = useRef<YTPlayerInstance | null>(null);
   const ytReadyRef = useRef(false);
@@ -1221,34 +1208,6 @@ export default function MobileStage({
   const isPlayingRef = useRef(isPlaying);
   const volumeRef = useRef(volume);
   const nextTrackRef = useRef<() => void>(() => {});
-
-  const { scrollYProgress: phoneScrollProgress } = useScroll({
-    target: phoneStageRef,
-    offset: ["start end", "end start"],
-  });
-  const smoothPhoneScroll = useSpring(phoneScrollProgress, SPRING_SCROLL_3D);
-  const mobileBezelRotateY = useTransform(
-    smoothPhoneScroll,
-    [0, 0.5, 1],
-    [-4, 0, 3]
-  );
-  const mobileGlareX = useTransform(smoothPhoneScroll, [0, 1], [-120, 120]);
-  const mobileGlareOpacity = useTransform(
-    smoothPhoneScroll,
-    [0.08, 0.45, 0.85],
-    [0, 0.72, 0]
-  );
-
-  const glareX = useMotionValue(50);
-  const glareY = useMotionValue(25);
-  const glareOpacityRaw = useMotionValue(0);
-  const smoothGlareX = useSpring(glareX, { stiffness: 180, damping: 24 });
-  const smoothGlareY = useSpring(glareY, { stiffness: 180, damping: 24 });
-  const smoothGlareOpacity = useSpring(glareOpacityRaw, {
-    stiffness: 200,
-    damping: 26,
-  });
-  const glareBackground = useMotionTemplate`linear-gradient(125deg, transparent 22%, rgba(255,255,255,0.06) 44%, rgba(255,255,255,0.14) 50%, transparent 66%), radial-gradient(240px circle at ${smoothGlareX}% ${smoothGlareY}%, rgba(255,255,255,0.15), transparent 72%)`;
 
   const currentTrack = tracks[trackIndex] ?? sonaraTracks[0];
   const duration =
@@ -1556,38 +1515,12 @@ export default function MobileStage({
     setHudNotice(`Volume ${next}%`);
   };
 
-  const handleScreenMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!allowGlare || shouldReduce) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    glareX.set(((event.clientX - rect.left) / rect.width) * 100);
-    glareY.set(((event.clientY - rect.top) / rect.height) * 100);
-    glareOpacityRaw.set(1);
-  };
-
-  const handleScreenMouseLeave = () => {
-    glareOpacityRaw.set(0);
-  };
-
   return (
     <div
-      ref={phoneStageRef}
       id="hero-phone"
       className="relative mx-auto w-full max-w-[340px] scroll-mt-28 select-none"
     >
-      <motion.div
-        onMouseMove={
-          allowGlare && !shouldReduce ? handleScreenMouseMove : undefined
-        }
-        onMouseLeave={
-          allowGlare && !shouldReduce ? handleScreenMouseLeave : undefined
-        }
-        style={
-          !allowGlare && !shouldReduce
-            ? { rotateY: mobileBezelRotateY, transformPerspective: 900 }
-            : undefined
-        }
-        className="relative mx-auto w-[276px] min-[390px]:w-[296px] md:w-[276px] lg:w-[258px] xl:w-[274px] will-change-transform"
-      >
+      <div className="relative mx-auto w-[276px] min-[390px]:w-[296px] md:w-[276px] lg:w-[258px] xl:w-[274px]">
         <AnimatePresence>
           {highlighted && !shouldReduce && (
             <motion.span
@@ -1599,7 +1532,7 @@ export default function MobileStage({
               }}
               exit={{ opacity: 0 }}
               transition={{ duration: 1.25, ease: "easeOut" }}
-              className="pointer-events-none absolute -inset-2 z-0 rounded-[58px] border-2 border-terracotta will-change-transform"
+              className="pointer-events-none absolute -inset-2 z-0 rounded-[58px] border-2 border-terracotta"
             />
           )}
         </AnimatePresence>
@@ -1841,27 +1774,10 @@ export default function MobileStage({
                 style={{ opacity: Math.max(0, (100 - brightness) / 130) }}
               />
 
-              {allowGlare && !shouldReduce && (
-                <motion.div
-                  aria-hidden
-                  style={{
-                    background: glareBackground,
-                    opacity: smoothGlareOpacity,
-                  }}
-                  className="pointer-events-none absolute inset-0 z-40"
-                />
-              )}
-
-              {!allowGlare && !shouldReduce && (
-                <motion.div
-                  aria-hidden
-                  style={{
-                    x: mobileGlareX,
-                    opacity: mobileGlareOpacity,
-                  }}
-                  className="pointer-events-none absolute inset-0 z-40 bg-[linear-gradient(122deg,transparent_28%,rgba(255,255,255,0.16)_48%,rgba(255,255,255,0.05)_56%,transparent_72%)] will-change-transform"
-                />
-              )}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 z-40 hidden bg-[linear-gradient(125deg,transparent_20%,rgba(255,255,255,0.95)_48%,transparent_70%)] opacity-0 transition-opacity duration-300 lg:block lg:group-hover/phone:opacity-[0.06]"
+              />
 
               <div className="pointer-events-none absolute inset-x-0 bottom-0 z-50 flex h-11 items-end justify-center pb-2">
                 <button
@@ -1886,7 +1802,7 @@ export default function MobileStage({
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
       <div className="mt-3 flex min-h-[44px] flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs text-slate">
         <span>

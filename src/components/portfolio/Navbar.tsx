@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { navLinks, portfolioIdentity } from "@/data/skills";
-import { SPRING_SNAPPY } from "@/lib/motion";
+import { EDITORIAL_EASE } from "@/lib/motion";
 
 export default function Navbar() {
   const shouldReduce = useReducedMotion();
   const [activeHref, setActiveHref] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const activeRef = useRef<string | null>(null);
 
   useEffect(() => {
     const sections = navLinks
@@ -24,37 +25,79 @@ export default function Navbar() {
 
     if (sections.length === 0) return;
 
-    const updateActive = () => {
-      const scrollY = window.scrollY;
-      const viewportHeight = window.innerHeight;
-      const docHeight = document.documentElement.scrollHeight;
+    let rafId: number | null = null;
+    let needsMeasure = true;
+    let offsets: { href: string; top: number }[] = [];
+    let maxDocHeight = 0;
 
-      if (scrollY < 160) {
-        setActiveHref(null);
-        return;
-      }
-
-      if (scrollY + viewportHeight >= docHeight - 40) {
-        setActiveHref("#kontak");
-        return;
-      }
-
-      const probe = scrollY + viewportHeight * 0.36;
-      let current: string | null = null;
-      for (const section of sections) {
-        if (section.el.offsetTop <= probe) {
-          current = section.href;
-        }
-      }
-      setActiveHref(current);
+    const measure = () => {
+      offsets = sections.map((s) => ({
+        href: s.href,
+        top: s.el.offsetTop,
+      }));
+      maxDocHeight = document.documentElement.scrollHeight;
+      needsMeasure = false;
     };
 
-    updateActive();
-    window.addEventListener("scroll", updateActive, { passive: true });
-    window.addEventListener("resize", updateActive, { passive: true });
+    const evaluate = () => {
+      rafId = null;
+      if (needsMeasure) {
+        measure();
+      }
+      const scrollY = window.scrollY;
+      const viewportHeight = window.innerHeight;
+      let next: string | null = null;
+
+      if (scrollY < 160) {
+        next = null;
+      } else if (scrollY + viewportHeight >= maxDocHeight - 40) {
+        next = "#kontak";
+      } else {
+        const probe = scrollY + viewportHeight * 0.36;
+        for (const entry of offsets) {
+          if (entry.top <= probe) {
+            next = entry.href;
+          }
+        }
+      }
+
+      if (next !== activeRef.current) {
+        activeRef.current = next;
+        setActiveHref(next);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(evaluate);
+      }
+    };
+
+    const onResize = () => {
+      needsMeasure = true;
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(evaluate);
+      }
+    };
+
+    evaluate();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize, { passive: true });
+
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      const target = document.querySelector("main") ?? document.body;
+      resizeObserver = new ResizeObserver(onResize);
+      resizeObserver.observe(target);
+    }
+
     return () => {
-      window.removeEventListener("scroll", updateActive);
-      window.removeEventListener("resize", updateActive);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      resizeObserver?.disconnect();
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
     };
   }, []);
 
@@ -85,13 +128,12 @@ export default function Navbar() {
                 }`}
               >
                 <span>{item.label}</span>
-                {isActive && (
-                  <motion.span
-                    layoutId="activeNavIndicator"
-                    transition={shouldReduce ? { duration: 0 } : SPRING_SNAPPY}
-                    className="absolute bottom-1.5 left-3 right-3 h-[2px] bg-terracotta"
-                  />
-                )}
+                <span
+                  aria-hidden
+                  className={`absolute bottom-1.5 left-3 right-3 h-[2px] origin-left bg-terracotta transition-transform duration-200 ${
+                    isActive ? "scale-x-100" : "scale-x-0"
+                  }`}
+                />
               </Link>
             );
           })}
@@ -103,7 +145,6 @@ export default function Navbar() {
             className="inline-flex min-h-[36px] items-center gap-1.5 text-[11px] font-medium text-slate sm:min-h-[44px] sm:gap-2 sm:text-xs"
           >
             <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-terracotta opacity-60 motion-reduce:animate-none" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-terracotta" />
             </span>
             <span>Tersedia</span>
@@ -127,10 +168,14 @@ export default function Navbar() {
           <motion.nav
             id="mobile-nav-drawer"
             aria-label="Menu navigasi mobile"
-            initial={{ opacity: 0, y: shouldReduce ? 0 : -6 }}
+            initial={{ opacity: 0, y: shouldReduce ? 0 : -4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: shouldReduce ? 0 : -6 }}
-            transition={shouldReduce ? { duration: 0 } : SPRING_SNAPPY}
+            exit={{ opacity: 0, y: shouldReduce ? 0 : -4 }}
+            transition={
+              shouldReduce
+                ? { duration: 0 }
+                : { duration: 0.18, ease: EDITORIAL_EASE }
+            }
             className="border-t border-hairline bg-canvas px-4 py-2 sm:hidden"
           >
             <div className="flex flex-col divide-y divide-hairline">

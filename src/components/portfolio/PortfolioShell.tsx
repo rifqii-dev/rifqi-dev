@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import Navbar from "./Navbar";
 import ScrollProgress from "./ScrollProgress";
 import HeroSection from "./HeroSection";
@@ -46,20 +47,22 @@ export default function PortfolioShell() {
   };
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-canvas">
-      <ScrollProgress />
-      <Navbar />
-      <main className="flex-1">
-        <HeroSection
-          selectedAppId={selectedAppId}
-          onSelectApp={setSelectedAppId}
-          phoneHighlighted={phoneHighlighted}
-        />
-        <MarqueeTicker />
-        <ProjectsSection onOpenMobileApp={handleOpenMobileApp} />
-        <JourneySection />
-      </main>
-      <ContactFooter />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-canvas">
+        <ScrollProgress />
+        <Navbar />
+        <main className="flex-1">
+          <HeroSection
+            selectedAppId={selectedAppId}
+            onSelectApp={setSelectedAppId}
+            phoneHighlighted={phoneHighlighted}
+          />
+          <MarqueeTicker />
+          <ProjectsSection onOpenMobileApp={handleOpenMobileApp} />
+          <JourneySection />
+        </main>
+        <ContactFooter />
+      </div>
+    </MotionConfig>
   );
 }
