@@ -234,7 +234,7 @@ export default function ContactFooter() {
                   <a
                     href={portfolioIdentity.githubUrl}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="me noopener noreferrer"
                     className="group flex min-h-[56px] items-center justify-between gap-3 py-4"
                   >
                     <div className="min-w-0">
@@ -267,7 +267,7 @@ export default function ContactFooter() {
                   <a
                     href={portfolioIdentity.instagramUrl}
                     target="_blank"
-                    rel="noopener noreferrer"
+                    rel="me noopener noreferrer"
                     className="group flex min-h-[56px] items-center justify-between gap-3 py-4"
                   >
                     <div className="min-w-0">
