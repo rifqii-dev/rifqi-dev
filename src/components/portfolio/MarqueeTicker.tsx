@@ -5,10 +5,11 @@ import {
   motion,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from "framer-motion";
 import { marqueeText } from "@/data/skills";
-import { useIsDesktop } from "@/lib/motion";
+import { SCROLL_SMOOTH_SPRING, useIsDesktop } from "@/lib/motion";
 
 export default function MarqueeTicker() {
   const content = `${marqueeText}${marqueeText}`;
@@ -16,21 +17,43 @@ export default function MarqueeTicker() {
   const shouldReduce = useReducedMotion();
   const isDesktop = useIsDesktop(768);
 
-  const { scrollYProgress } = useScroll({
+  const { scrollYProgress: rawProgress } = useScroll({
     target: containerRef,
     offset: ["start end", "end start"],
   });
+  const scrollYProgress = useSpring(rawProgress, SCROLL_SMOOTH_SPRING);
 
-  const xDesktop = useTransform(scrollYProgress, [0, 1], [0, -44], {
+  const xDesktop = useTransform(scrollYProgress, [0, 1], [60, -180], {
     clamp: true,
   });
-  const xMobile = useTransform(scrollYProgress, [0, 1], [0, -24], {
+  const xMobile = useTransform(scrollYProgress, [0, 1], [24, -90], {
+    clamp: true,
+  });
+  const rxDesktop = useTransform(scrollYProgress, [0, 0.5, 1], [18, 0, -14], {
+    clamp: true,
+  });
+  const rxMobile = useTransform(scrollYProgress, [0, 0.5, 1], [12, 0, -8], {
     clamp: true,
   });
 
   return (
-    <div ref={containerRef} className="overflow-x-clip">
-      <div className="marquee-container -ml-[4%] w-[108%] overflow-hidden border-y border-ink bg-ink py-2.5 text-canvas">
+    <div ref={containerRef} className="overflow-hidden">
+      <motion.div
+        style={
+          shouldReduce
+            ? undefined
+            : isDesktop
+              ? {
+                  transformPerspective: 950,
+                  rotateX: rxDesktop,
+                }
+              : {
+                  transformPerspective: 950,
+                  rotateX: rxMobile,
+                }
+        }
+        className="marquee-container w-full overflow-hidden border-y border-ink bg-ink py-3 text-canvas"
+      >
         <motion.div
           style={
             shouldReduce ? undefined : { x: isDesktop ? xDesktop : xMobile }
@@ -48,7 +71,7 @@ export default function MarqueeTicker() {
             ))}
           </div>
         </motion.div>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   useInView,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
   type MotionValue,
 } from "framer-motion";
@@ -19,8 +20,7 @@ import {
 } from "@/data/skills";
 import {
   EDITORIAL_EASE,
-  createStaggerContainer,
-  editorialRise,
+  SCROLL_SMOOTH_SPRING,
   useIsDesktop,
   useSubtleTilt,
 } from "@/lib/motion";
@@ -30,9 +30,8 @@ interface HeroSectionProps {
   selectedAppId: string | null;
   onSelectApp: (appId: string | null) => void;
   phoneHighlighted?: boolean;
+  introReady?: boolean;
 }
-
-const container = createStaggerContainer(0.05, 0.02);
 
 function parseStatValue(raw: string) {
   const match = raw.match(/^(\d+)(.*)$/);
@@ -70,10 +69,15 @@ function AnimatedStatValue({ value }: { value: string }) {
     if (!inView) return;
 
     let rafId = 0;
-    const duration = 600;
-    const start = performance.now();
+    const duration = 820;
+    const delay = 520;
+    const start = performance.now() + delay;
 
     const tick = (now: number) => {
+      if (now < start) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
       const elapsed = now - start;
       const t = Math.min(1, elapsed / duration);
       const eased = 1 - Math.pow(1 - t, 3);
@@ -206,13 +210,13 @@ function CylinderTextRoll() {
       <AnimatePresence mode="wait" initial={false}>
         <motion.span
           key={AVAILABILITY_PHRASES[index]}
-          initial={shouldReduce ? { opacity: 0 } : { y: 4, opacity: 0 }}
+          initial={shouldReduce ? { opacity: 0 } : { y: 6, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={shouldReduce ? { opacity: 0 } : { y: -4, opacity: 0 }}
+          exit={shouldReduce ? { opacity: 0 } : { y: -6, opacity: 0 }}
           transition={
             shouldReduce
               ? { duration: 0 }
-              : { duration: 0.28, ease: EDITORIAL_EASE }
+              : { duration: 0.3, ease: EDITORIAL_EASE }
           }
           className="block truncate whitespace-nowrap text-xs font-medium leading-6 text-ink"
         >
@@ -233,37 +237,45 @@ function ProfilePortrait({
   const [photoUnavailable, setPhotoUnavailable] = useState(false);
   const [isFlipped, setIsFlipped] = useState(false);
   const shouldReduce = useReducedMotion();
-  const tiltRef = useSubtleTilt<HTMLDivElement>(3.5, 1400);
+  const tiltRef = useSubtleTilt<HTMLDivElement>(4.5, 1100);
 
-  const yDesktop = useTransform(heroProgress, [0, 1], [0, -16], {
+  const yDesktop = useTransform(heroProgress, [0, 1], [0, -64], {
     clamp: true,
   });
-  const ryDesktop = useTransform(heroProgress, [0, 1], [0, 4], {
+  const ryDesktop = useTransform(heroProgress, [0, 1], [0, 14], {
     clamp: true,
   });
-  const rxDesktop = useTransform(heroProgress, [0, 1], [0, 2], {
+  const rxDesktop = useTransform(heroProgress, [0, 1], [0, 8], {
+    clamp: true,
+  });
+  const rzDesktop = useTransform(heroProgress, [0, 1], [0, -3], {
+    clamp: true,
+  });
+  const scaleDesktop = useTransform(heroProgress, [0, 1], [1, 0.93], {
     clamp: true,
   });
 
-  const yMobile = useTransform(heroProgress, [0, 1], [0, -8], { clamp: true });
-  const rxMobile = useTransform(heroProgress, [0, 1], [0, 2], { clamp: true });
+  const yMobile = useTransform(heroProgress, [0, 1], [0, -24], { clamp: true });
+  const rxMobile = useTransform(heroProgress, [0, 1], [0, 6], { clamp: true });
 
   return (
     <figure className="mx-auto w-full max-w-[260px] lg:max-w-[244px] xl:max-w-[258px]">
-      {/* Layer 2: scroll-linked counter-drift parallax */}
+      {/* Layer 2: scroll-linked 3D counter-drift parallax */}
       <motion.div
         style={
           shouldReduce
             ? undefined
             : isDesktop
               ? {
-                  transformPerspective: 1400,
+                  transformPerspective: 1100,
                   y: yDesktop,
                   rotateY: ryDesktop,
                   rotateX: rxDesktop,
+                  rotateZ: rzDesktop,
+                  scale: scaleDesktop,
                 }
               : {
-                  transformPerspective: 1400,
+                  transformPerspective: 1100,
                   y: yMobile,
                   rotateX: rxMobile,
                   rotateY: 0,
@@ -305,7 +317,7 @@ function ProfilePortrait({
               transition={
                 shouldReduce
                   ? { duration: 0 }
-                  : { duration: 0.42, ease: EDITORIAL_EASE }
+                  : { duration: 0.48, ease: EDITORIAL_EASE }
               }
               style={
                 shouldReduce ? undefined : { transformStyle: "preserve-3d" }
@@ -326,38 +338,66 @@ function ProfilePortrait({
                         transform: "translateZ(1px)",
                       }
                 }
-                className={`absolute inset-0 overflow-hidden border border-ink bg-[#141414] transition-colors duration-200 lg:group-hover/portrait:border-terracotta/70 ${
+                className={`absolute inset-0 overflow-hidden border border-ink bg-[#141414] transition-colors duration-200 lg:group-hover/portrait:border-terracotta/80 ${
                   isFlipped ? "pointer-events-none" : ""
                 }`}
               >
+                {/* Intro sheen sweep */}
+                {!shouldReduce && (
+                  <motion.span
+                    aria-hidden
+                    initial={{ x: "-130%", opacity: 0.5 }}
+                    animate={{ x: "140%", opacity: 0 }}
+                    transition={{
+                      duration: 0.9,
+                      delay: 0.72,
+                      ease: EDITORIAL_EASE,
+                    }}
+                    className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(115deg,transparent_25%,rgba(255,255,255,0.22)_48%,transparent_70%)]"
+                  />
+                )}
+
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(125deg,transparent_18%,rgba(255,255,255,0.95)_48%,transparent_72%)] opacity-0 transition-opacity duration-300 lg:group-hover/portrait:opacity-[0.06]"
+                  className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(125deg,transparent_18%,rgba(255,255,255,0.95)_48%,transparent_72%)] opacity-0 transition-opacity duration-300 lg:group-hover/portrait:opacity-[0.07]"
                 />
 
-                <span className="pointer-events-none absolute right-2.5 top-2.5 z-20 border border-white/15 bg-black/55 px-2 py-1 font-mono text-[10px] font-medium text-white/85">
+                {/* Subtle architectural corner mark */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute left-2.5 top-2.5 z-10 h-2.5 w-2.5 border-l border-t border-white/25"
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute right-2.5 top-2.5 z-20 border border-white/15 bg-black/55 px-2 py-1 font-mono text-[10px] font-medium text-white/85"
+                >
                   Ketuk untuk balik ↻
                 </span>
 
                 <div aria-hidden className="absolute inset-0">
                   <div
-                    className="absolute inset-0 opacity-[0.08]"
+                    className="absolute inset-0 opacity-[0.09]"
                     style={{
                       backgroundImage:
                         "linear-gradient(to right, #F4F3EF 1px, transparent 1px), linear-gradient(to bottom, #F4F3EF 1px, transparent 1px)",
                       backgroundSize: "28px 28px",
                     }}
                   />
-                  <div className="absolute inset-0 flex items-center justify-center pb-10">
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pb-11">
                     <span
-                      className="font-display text-[8.5rem] font-extrabold leading-none tracking-tighter text-transparent"
+                      className="font-display text-[8.25rem] font-extrabold leading-none tracking-tighter text-transparent"
                       style={{
-                        WebkitTextStroke: "1.4px rgba(244,243,239,0.82)",
+                        WebkitTextStroke: "1.4px rgba(244,243,239,0.86)",
                       }}
                     >
                       R
                     </span>
-                    <span className="absolute h-[2px] w-14 translate-x-10 translate-y-10 bg-terracotta" />
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className="h-[2px] w-10 bg-terracotta" />
+                      <span className="font-mono text-[9px] uppercase tracking-[0.22em] text-white/50">
+                        DEV
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -446,31 +486,49 @@ export default function HeroSection({
   selectedAppId,
   onSelectApp,
   phoneHighlighted = false,
+  introReady = true,
 }: HeroSectionProps) {
   const shouldReduce = useReducedMotion();
   const isDesktop = useIsDesktop(768);
   const heroRef = useRef<HTMLElement>(null);
-  const phoneTiltRef = useSubtleTilt<HTMLDivElement>(4.5, 1400);
+  const phoneTiltRef = useSubtleTilt<HTMLDivElement>(4.5, 1100);
+  const playIntro = shouldReduce || introReady;
 
-  const { scrollYProgress } = useScroll({
+  const { scrollYProgress: rawProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
   });
+  const scrollYProgress = useSpring(rawProgress, SCROLL_SMOOTH_SPRING);
 
-  const phoneYDesktop = useTransform(scrollYProgress, [0, 1], [0, -30], {
+  // Noticeable 3D horizontal split on headline lines as user scrolls away
+  const line1X = useTransform(scrollYProgress, [0, 1], [0, -56], {
     clamp: true,
   });
-  const phoneRyDesktop = useTransform(scrollYProgress, [0, 1], [0, -5], {
+  const line2X = useTransform(scrollYProgress, [0, 1], [0, 52], {
     clamp: true,
   });
-  const phoneRxDesktop = useTransform(scrollYProgress, [0, 1], [0, 3], {
+  const line3X = useTransform(scrollYProgress, [0, 1], [0, -38], {
     clamp: true,
   });
 
-  const phoneYMobile = useTransform(scrollYProgress, [0, 1], [0, -14], {
+  // Phone scroll counter-drift parallax
+  const phoneYDesktop = useTransform(scrollYProgress, [0, 1], [0, -88], {
     clamp: true,
   });
-  const phoneRxMobile = useTransform(scrollYProgress, [0, 1], [0, 2.5], {
+  const phoneRyDesktop = useTransform(scrollYProgress, [0, 1], [0, -15], {
+    clamp: true,
+  });
+  const phoneRxDesktop = useTransform(scrollYProgress, [0, 1], [0, 9], {
+    clamp: true,
+  });
+  const phoneRzDesktop = useTransform(scrollYProgress, [0, 1], [0, 2.8], {
+    clamp: true,
+  });
+
+  const phoneYMobile = useTransform(scrollYProgress, [0, 1], [0, -28], {
+    clamp: true,
+  });
+  const phoneRxMobile = useTransform(scrollYProgress, [0, 1], [0, 6], {
     clamp: true,
   });
 
@@ -481,47 +539,146 @@ export default function HeroSection({
       id="home"
       className="relative scroll-mt-24 overflow-x-clip border-b border-hairline"
     >
-      <div className="mx-auto max-w-7xl px-4 pb-8 pt-3.5 sm:px-6 sm:pb-10 sm:pt-4 lg:px-8 lg:pb-7 lg:pt-4">
+      <motion.div
+        key={playIntro ? "hero-live" : "hero-wait"}
+        initial={shouldReduce || !introReady ? false : { scale: 1.07, opacity: 0.7 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={
+          shouldReduce
+            ? { duration: 0 }
+            : { duration: 0.85, ease: EDITORIAL_EASE }
+        }
+        className="relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-3.5 sm:px-6 sm:pb-10 sm:pt-4 lg:px-8 lg:pb-7 lg:pt-4"
+      >
+        {/* Top editorial bar */}
         <motion.div
-          variants={container}
-          initial={shouldReduce ? false : "hidden"}
-          animate="visible"
+          initial={shouldReduce ? false : { opacity: 0, y: -18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={
+            shouldReduce
+              ? { duration: 0 }
+              : { duration: 0.65, delay: 0.04, ease: EDITORIAL_EASE }
+          }
+          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-b border-ink pb-2.5 text-xs font-medium text-slate"
         >
-          <motion.div
-            variants={editorialRise}
-            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-b border-ink pb-2.5 text-xs font-medium text-slate"
-          >
-            <p className="text-ink">
-              {portfolioIdentity.fullName}
-              <span className="mx-2 text-hairline">·</span>
-              <span className="text-slate">{portfolioIdentity.location}</span>
-            </p>
-            <div className="flex items-center gap-2 text-ink">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-terracotta" />
-              </span>
-              <CylinderTextRoll />
-            </div>
-          </motion.div>
+          <p className="text-ink">
+            {portfolioIdentity.fullName}
+            <span className="mx-2 text-hairline">·</span>
+            <span className="text-slate">{portfolioIdentity.location}</span>
+          </p>
+          <div className="flex items-center gap-2 text-ink">
+            <span className="relative flex h-2 w-2 shrink-0">
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-terracotta" />
+            </span>
+            <CylinderTextRoll />
+          </div>
+        </motion.div>
 
-          <div className="mt-4 grid grid-cols-1 gap-7 md:grid-cols-2 md:items-start lg:mt-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,0.72fr)_minmax(0,0.92fr)] lg:gap-x-7 xl:gap-x-10">
-            <motion.h1
-              variants={editorialRise}
-              className="order-1 font-display text-[clamp(2.65rem,5.2vw,4.75rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.055em] text-ink md:col-span-2 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:border-b lg:border-hairline lg:pb-4"
+        <div className="mt-4 grid grid-cols-1 gap-7 md:grid-cols-2 md:items-start lg:mt-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,0.72fr)_minmax(0,0.92fr)] lg:gap-x-7 xl:gap-x-10">
+          {/* Headline: true 3D word-by-word plate swing + scroll horizontal split */}
+          <div className="relative order-1 md:col-span-2 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:border-b lg:border-hairline lg:pb-4">
+            <motion.span
+              aria-hidden
+              initial={shouldReduce ? false : { opacity: 0, x: 24, rotateY: 30 }}
+              animate={{ opacity: 1, x: 0, rotateY: 0 }}
+              transition={
+                shouldReduce
+                  ? { duration: 0 }
+                  : { duration: 0.78, delay: 0.32, ease: EDITORIAL_EASE }
+              }
+              style={shouldReduce ? undefined : { transformPerspective: 900 }}
+              className="pointer-events-none hidden flex-col items-end gap-1.5 lg:absolute lg:right-0 lg:top-1 lg:flex"
+            >
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate/70">
+                01 / 2026
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-px w-8 bg-hairline" />
+                <span className="h-1.5 w-1.5 rotate-45 bg-terracotta" />
+              </span>
+            </motion.span>
+
+            <h1
+              className="font-display text-[clamp(2.65rem,5.2vw,4.75rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.055em] text-ink"
               aria-label="Full-Stack Web and Mobile Developer"
             >
-              <span className="block pb-[0.03em]">Full-Stack</span>
-              <span className="flex flex-wrap items-baseline gap-x-[0.18em] pb-[0.03em]">
-                <span>Web</span>
-                <span className="text-stroke-ink">&amp;</span>
-                <span>Mobile</span>
-              </span>
-              <span className="block pb-[0.03em]">Developer</span>
-            </motion.h1>
+              <motion.span
+                style={shouldReduce || !isDesktop ? undefined : { x: line1X }}
+                className="block overflow-hidden pb-[0.04em]"
+              >
+                <motion.span
+                  initial={shouldReduce ? false : { y: "108%", opacity: 0 }}
+                  animate={{ y: "0%", opacity: 1 }}
+                  transition={
+                    shouldReduce
+                      ? { duration: 0 }
+                      : { duration: 0.72, delay: 0.04, ease: EDITORIAL_EASE }
+                  }
+                  className="block"
+                >
+                  Full-Stack
+                </motion.span>
+              </motion.span>
 
+              <motion.span
+                style={shouldReduce || !isDesktop ? undefined : { x: line2X }}
+                className="block overflow-hidden pb-[0.04em]"
+              >
+                <motion.span
+                  initial={shouldReduce ? false : { y: "108%", opacity: 0 }}
+                  animate={{ y: "0%", opacity: 1 }}
+                  transition={
+                    shouldReduce
+                      ? { duration: 0 }
+                      : { duration: 0.76, delay: 0.12, ease: EDITORIAL_EASE }
+                  }
+                  className="flex flex-wrap items-baseline gap-x-[0.18em]"
+                >
+                  <span>Web</span>
+                  <span className="inline-block text-stroke-ink">&amp;</span>
+                  <span>Mobile</span>
+                </motion.span>
+              </motion.span>
+
+              <motion.span
+                style={shouldReduce || !isDesktop ? undefined : { x: line3X }}
+                className="block overflow-hidden pb-[0.04em]"
+              >
+                <motion.span
+                  initial={shouldReduce ? false : { y: "108%", opacity: 0 }}
+                  animate={{ y: "0%", opacity: 1 }}
+                  transition={
+                    shouldReduce
+                      ? { duration: 0 }
+                      : { duration: 0.8, delay: 0.2, ease: EDITORIAL_EASE }
+                  }
+                  className="block"
+                >
+                  Developer
+                </motion.span>
+              </motion.span>
+            </h1>
+          </div>
+
+          {/* Left bio + CTAs + metrics: 3D bottom-hinged cascade */}
+          <div className="order-3 md:col-start-1 md:row-start-2 lg:col-start-1 lg:row-start-2 lg:pt-1">
             <motion.div
-              variants={editorialRise}
-              className="order-3 md:col-start-1 md:row-start-2 lg:col-start-1 lg:row-start-2 lg:pt-1"
+              initial={
+                shouldReduce
+                  ? false
+                  : { opacity: 0, x: -24, y: 30, rotateX: 28 }
+              }
+              animate={{ opacity: 1, x: 0, y: 0, rotateX: 0 }}
+              transition={
+                shouldReduce
+                  ? { duration: 0 }
+                  : { duration: 0.78, delay: 0.24, ease: EDITORIAL_EASE }
+              }
+              style={
+                shouldReduce
+                  ? undefined
+                  : { transformPerspective: 950, transformOrigin: "bottom left" }
+              }
             >
               <p className="text-xs font-semibold uppercase tracking-wider text-terracotta">
                 Tentang Saya
@@ -530,28 +687,65 @@ export default function HeroSection({
               <p className="mt-2 max-w-md text-[14.5px] leading-relaxed text-slate sm:text-[15px]">
                 {portfolioIdentity.shortBio}
               </p>
+            </motion.div>
 
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <Link
-                  href="#proyek"
-                  className="group/cta inline-flex min-h-[44px] items-center justify-center gap-2 border border-ink border-b-[3px] border-b-[#000000] bg-ink px-5 text-xs font-semibold uppercase tracking-wide text-canvas transition-transform duration-150 hover:bg-[#2A2A2A] active:translate-y-px"
+            <motion.div
+              initial={
+                shouldReduce
+                  ? false
+                  : { opacity: 0, y: 26, rotateX: 32, scale: 0.94 }
+              }
+              animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
+              transition={
+                shouldReduce
+                  ? { duration: 0 }
+                  : { duration: 0.76, delay: 0.32, ease: EDITORIAL_EASE }
+              }
+              style={
+                shouldReduce
+                  ? undefined
+                  : { transformPerspective: 900, transformOrigin: "bottom left" }
+              }
+              className="mt-4 flex flex-wrap items-center gap-3"
+            >
+              <Link
+                href="#proyek"
+                className="group/cta inline-flex min-h-[44px] items-center justify-center gap-2 border border-ink border-b-[3px] border-b-[#000000] bg-ink px-5 text-xs font-semibold uppercase tracking-wide text-canvas transition-all duration-150 hover:-translate-y-0.5 hover:bg-[#2A2A2A] active:translate-y-px"
+              >
+                Lihat Proyek
+                <span
+                  aria-hidden
+                  className="inline-block transition-transform duration-200 group-hover/cta:translate-x-0.5 group-hover/cta:translate-y-0.5"
                 >
-                  Lihat Proyek
-                  <span
-                    aria-hidden
-                    className="inline-block transition-transform duration-200 group-hover/cta:translate-x-0.5 group-hover/cta:translate-y-0.5"
-                  >
-                    ↘
-                  </span>
-                </Link>
-                <Link
-                  href="#kontak"
-                  className="inline-flex min-h-[44px] items-center justify-center border border-ink border-b-[3px] border-b-ink/40 bg-transparent px-5 text-xs font-semibold uppercase tracking-wide text-ink transition-colors duration-150 hover:bg-ink hover:text-canvas active:translate-y-px"
-                >
-                  Kontak
-                </Link>
-              </div>
+                  ↘
+                </span>
+              </Link>
+              <Link
+                href="#kontak"
+                className="inline-flex min-h-[44px] items-center justify-center border border-ink border-b-[3px] border-b-ink/40 bg-transparent px-5 text-xs font-semibold uppercase tracking-wide text-ink transition-all duration-150 hover:-translate-y-0.5 hover:bg-ink hover:text-canvas active:translate-y-px"
+              >
+                Kontak
+              </Link>
+            </motion.div>
 
+            <motion.div
+              initial={
+                shouldReduce
+                  ? false
+                  : { opacity: 0, y: 28, rotateX: 28 }
+              }
+              animate={{ opacity: 1, y: 0, rotateX: 0 }}
+              transition={
+                shouldReduce
+                  ? { duration: 0 }
+                  : { duration: 0.78, delay: 0.38, ease: EDITORIAL_EASE }
+              }
+              style={
+                shouldReduce
+                  ? undefined
+                  : { transformPerspective: 900, transformOrigin: "top center" }
+              }
+            >
               <Telemetry className="mt-5" />
               <CoreStackStrip />
 
@@ -560,66 +754,115 @@ export default function HeroSection({
                 Tersedia untuk kolaborasi dan magang
               </p>
             </motion.div>
-
-            <motion.div
-              variants={editorialRise}
-              className="order-4 md:col-start-1 md:row-start-3 lg:col-start-2 lg:row-start-2 lg:pt-1"
-            >
-              <ProfilePortrait
-                heroProgress={scrollYProgress}
-                isDesktop={isDesktop}
-              />
-            </motion.div>
-
-            <motion.div
-              variants={editorialRise}
-              className="order-2 flex flex-col items-center md:col-start-2 md:row-start-2 md:row-span-2 lg:col-start-3 lg:row-start-1 lg:row-span-2 lg:items-end"
-            >
-              {/* Layer 2: scroll-linked counter-drift parallax */}
-              <motion.div
-                style={
-                  shouldReduce
-                    ? undefined
-                    : isDesktop
-                      ? {
-                          transformPerspective: 1400,
-                          y: phoneYDesktop,
-                          rotateY: phoneRyDesktop,
-                          rotateX: phoneRxDesktop,
-                        }
-                      : {
-                          transformPerspective: 1400,
-                          y: phoneYMobile,
-                          rotateX: phoneRxMobile,
-                          rotateY: 0,
-                        }
-                }
-              >
-                {/* Layer 3: desktop fine-pointer hover micro-tilt */}
-                <div ref={phoneTiltRef} className="group/phone relative">
-                  <span
-                    aria-hidden
-                    className="absolute -left-5 top-20 hidden h-24 w-12 border border-hairline lg:block"
-                  />
-                  <span
-                    aria-hidden
-                    className="absolute -right-3 bottom-24 hidden h-px w-10 bg-hairline lg:block"
-                  />
-                  <span
-                    aria-hidden
-                    className="absolute -right-3 bottom-[92px] hidden h-1.5 w-1.5 rotate-45 bg-terracotta lg:block"
-                  />
-                  <MobileStage
-                    selectedAppId={selectedAppId}
-                    onSelectApp={onSelectApp}
-                    highlighted={phoneHighlighted}
-                  />
-                </div>
-              </motion.div>
-            </motion.div>
           </div>
-        </motion.div>
-      </div>
+
+          {/* R Monogram Card: silky 3D glide */}
+          <motion.div
+            initial={
+              shouldReduce
+                ? false
+                : {
+                    opacity: 0,
+                    y: 46,
+                    rotateX: 14,
+                    rotateY: -14,
+                    scale: 0.92,
+                  }
+            }
+            animate={{
+              opacity: 1,
+              y: 0,
+              rotateX: 0,
+              rotateY: 0,
+              scale: 1,
+            }}
+            transition={
+              shouldReduce
+                ? { duration: 0 }
+                : { duration: 0.85, delay: 0.22, ease: EDITORIAL_EASE }
+            }
+            style={shouldReduce ? undefined : { transformPerspective: 1200 }}
+            className="order-4 md:col-start-1 md:row-start-3 lg:col-start-2 lg:row-start-2 lg:pt-1"
+          >
+            <ProfilePortrait
+              heroProgress={scrollYProgress}
+              isDesktop={isDesktop}
+            />
+          </motion.div>
+
+          {/* iPhone Sonara Mockup: silky 3D glide */}
+          <motion.div
+            initial={
+              shouldReduce
+                ? false
+                : {
+                    opacity: 0,
+                    y: 44,
+                    rotateX: -10,
+                    rotateY: 16,
+                    scale: 0.92,
+                  }
+            }
+            animate={{
+              opacity: 1,
+              y: 0,
+              rotateX: 0,
+              rotateY: 0,
+              scale: 1,
+            }}
+            transition={
+              shouldReduce
+                ? { duration: 0 }
+                : { duration: 0.9, delay: 0.16, ease: EDITORIAL_EASE }
+            }
+            style={shouldReduce ? undefined : { transformPerspective: 1200 }}
+            className="order-2 flex flex-col items-center md:col-start-2 md:row-start-2 md:row-span-2 lg:col-start-3 lg:row-start-1 lg:row-span-2 lg:items-end"
+          >
+            {/* Layer 2: scroll-linked 3D counter-drift parallax */}
+            <motion.div
+              style={
+                shouldReduce
+                  ? undefined
+                  : isDesktop
+                    ? {
+                        transformPerspective: 1100,
+                        y: phoneYDesktop,
+                        rotateY: phoneRyDesktop,
+                        rotateX: phoneRxDesktop,
+                        rotateZ: phoneRzDesktop,
+                      }
+                    : {
+                        transformPerspective: 1100,
+                        y: phoneYMobile,
+                        rotateX: phoneRxMobile,
+                        rotateY: 0,
+                      }
+              }
+            >
+              {/* Layer 3: desktop fine-pointer hover micro-tilt */}
+              <div ref={phoneTiltRef} className="group/phone relative">
+                <span
+                  aria-hidden
+                  className="absolute -left-5 top-20 hidden h-24 w-12 border border-hairline lg:block"
+                />
+                <span
+                  aria-hidden
+                  className="absolute -right-3 bottom-24 hidden h-px w-10 bg-hairline lg:block"
+                />
+                <span
+                  aria-hidden
+                  className="absolute -right-3 bottom-[92px] hidden h-1.5 w-1.5 rotate-45 bg-terracotta lg:block"
+                />
+                <MobileStage
+                  selectedAppId={selectedAppId}
+                  onSelectApp={onSelectApp}
+                  highlighted={phoneHighlighted}
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        </div>
+      </motion.div>
     </section>
   );
 }

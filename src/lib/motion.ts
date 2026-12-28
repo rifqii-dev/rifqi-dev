@@ -10,6 +10,17 @@ export const EDITORIAL_EASE = [0.22, 1, 0.36, 1] as [
   number,
 ];
 
+/**
+ * Silky, damped scroll spring tuned for buttery StudioGusto-style glide
+ * without jerkiness or nauseating overshoot.
+ */
+export const SCROLL_SMOOTH_SPRING = {
+  stiffness: 120,
+  damping: 26,
+  mass: 0.52,
+  restDelta: 0.0005,
+};
+
 export const SPRING_SNAPPY = {
   type: "spring" as const,
   stiffness: 420,
@@ -31,7 +42,7 @@ export const SPRING_TAP = {
 export const VIEWPORT_ONCE = {
   once: true,
   amount: "some",
-  margin: "-30px",
+  margin: "-24px",
 } as const;
 
 export const FINE_POINTER_QUERY =
@@ -56,8 +67,8 @@ export function useIsDesktop(minWidthPx = 768) {
 }
 
 export function createStaggerContainer(
-  staggerChildren = 0.05,
-  delayChildren = 0
+  staggerChildren = 0.06,
+  delayChildren = 0.04
 ): Variants {
   return {
     hidden: {},
@@ -68,20 +79,21 @@ export function createStaggerContainer(
 }
 
 export const editorialRise: Variants = {
-  hidden: { opacity: 0, y: 12 },
+  hidden: { opacity: 0, y: 24, scale: 0.985 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.35, ease: EDITORIAL_EASE },
+    scale: 1,
+    transition: { duration: 0.65, ease: EDITORIAL_EASE },
   },
 };
 
 export const sectionReveal: Variants = {
-  hidden: { opacity: 0, y: 10 },
+  hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.32, ease: EDITORIAL_EASE },
+    transition: { duration: 0.5, ease: EDITORIAL_EASE },
   },
 };
 
@@ -92,7 +104,7 @@ export const sectionReveal: Variants = {
  */
 export function useSubtleTilt<T extends HTMLElement>(
   maxDeg = 4,
-  perspective = 1400
+  perspective = 1200
 ): RefObject<T | null> {
   const ref = useRef<T | null>(null);
 
@@ -125,8 +137,7 @@ export function useSubtleTilt<T extends HTMLElement>(
         window.clearTimeout(resetTimer);
         resetTimer = null;
       }
-      el.style.willChange = "transform";
-      el.style.transition = "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.transition = "transform 160ms cubic-bezier(0.16, 1, 0.3, 1)";
     };
 
     const handleMove = (event: PointerEvent) => {
@@ -143,14 +154,13 @@ export function useSubtleTilt<T extends HTMLElement>(
         window.cancelAnimationFrame(rafId);
         rafId = null;
       }
-      el.style.transition = "transform 360ms cubic-bezier(0.22, 1, 0.36, 1)";
+      el.style.transition = "transform 400ms cubic-bezier(0.16, 1, 0.3, 1)";
       el.style.transform = `perspective(${perspective}px) rotateX(0deg) rotateY(0deg)`;
       resetTimer = window.setTimeout(() => {
         el.style.transform = "";
         el.style.transition = "";
-        el.style.willChange = "";
         resetTimer = null;
-      }, 380);
+      }, 420);
     };
 
     const attach = () => {
@@ -177,7 +187,6 @@ export function useSubtleTilt<T extends HTMLElement>(
       }
       el.style.transform = "";
       el.style.transition = "";
-      el.style.willChange = "";
     };
 
     const sync = () => {

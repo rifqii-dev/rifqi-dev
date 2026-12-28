@@ -49,9 +49,9 @@ import {
 } from "./SonaraIcons";
 
 const LIQUID_GLASS_CARD =
-  "border border-white/[0.09] border-t-white/[0.32] border-l-white/[0.22] bg-gradient-to-br from-white/[0.13] via-white/[0.06] to-white/[0.02] shadow-[inset_0_1px_1px_rgba(255,255,255,0.24),inset_0_-1px_0_rgba(0,0,0,0.4)]";
+  "border border-white/[0.14] border-t-white/[0.34] border-b-white/[0.18] bg-gradient-to-b from-white/[0.16] via-white/[0.08] to-white/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]";
 const LIQUID_GLASS_PILL =
-  "border border-white/[0.12] border-t-white/[0.36] bg-[#12141D]/76 backdrop-blur-2xl shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]";
+  "border border-white/[0.16] border-t-white/[0.38] border-b-white/[0.20] bg-[#12141D]/78 backdrop-blur-2xl shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]";
 
 export type SonaraTab = "beranda" | "cari" | "pustaka" | "kamu";
 export type SonaraView = "tabs" | "now-playing" | "lyrics";
@@ -225,12 +225,12 @@ function HomeTab({
             key={item.id}
             type="button"
             onClick={() => onSelectTrack(index)}
-            className={`flex h-[54px] min-h-[44px] items-center overflow-hidden rounded-[14px] ${LIQUID_GLASS_CARD} text-left transition-colors active:bg-white/[0.12]`}
+            className={`flex h-[50px] min-h-[44px] items-center overflow-hidden rounded-[12px] ${LIQUID_GLASS_CARD} text-left transition-colors active:bg-white/[0.12]`}
           >
-            <span className="relative h-[54px] w-[54px] shrink-0 overflow-hidden bg-[#26262E]">
-              <Cover src={item.cover} alt={item.title} sizes="54px" />
+            <span className="relative h-[50px] w-[50px] shrink-0 overflow-hidden bg-[#26262E]">
+              <Cover src={item.cover} alt={item.title} sizes="50px" />
             </span>
-            <span className="line-clamp-2 px-2.5 text-[9px] font-semibold leading-[1.25] text-white">
+            <span className="line-clamp-2 px-2 text-[9px] font-semibold leading-[1.2] text-white">
               {item.title}
             </span>
           </button>
@@ -246,46 +246,46 @@ function HomeTab({
               : "Mulai hari ini · Ketuk untuk statistik"
           )
         }
-        className={`mt-3 flex w-full items-center gap-3 rounded-[18px] ${LIQUID_GLASS_CARD} p-3 text-left transition-colors active:bg-white/[0.12]`}
+        className={`mt-3 flex w-full items-center gap-2.5 rounded-[20px] ${LIQUID_GLASS_CARD} p-3 text-left transition-colors active:bg-white/[0.12]`}
       >
         <span className="relative flex h-10 w-10 shrink-0 items-center justify-center">
-          {streakCount > 0 && (
-            <motion.span
-              animate={
-                shouldReduce
-                  ? undefined
-                  : { scale: [1, 1.13, 1], opacity: [0.75, 1, 0.75] }
-              }
-              transition={{
-                duration: 1.6,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="absolute inset-0 rounded-full bg-[radial-gradient(circle,#FF8A00_0%,#E52E71_62%,transparent_72%)] opacity-80"
-            />
-          )}
-          <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#1F1B18] text-white/40">
-            <SonaraFlameIcon className="h-4 w-4" />
+          <span
+            aria-hidden
+            className={`absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(255,138,0,0.42)_0%,rgba(229,46,113,0.18)_62%,transparent_75%)] ${
+              streakCount > 0 && !shouldReduce ? "opacity-95" : "opacity-55"
+            }`}
+          />
+          <span
+            className={`relative flex h-8 w-8 items-center justify-center rounded-full ${
+              streakCount > 0
+                ? "text-[#FF5722]"
+                : "text-white/45"
+            }`}
+          >
+            <SonaraFlameIcon className="h-5 w-5" />
           </span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-bold leading-tight text-white">
             {streakCount} hari berturut-turut
           </span>
-          <span className="mt-0.5 block text-[8.5px] text-[#71717A]">
-            Mulai hari ini · Ketuk untuk statistik
+          <span
+            className={`mt-0.5 block text-[8.5px] ${
+              streakCount > 0 ? "text-[#FF8A00]" : "text-[#71717A]"
+            }`}
+          >
+            {streakCount > 0
+              ? "Menyala · Ketuk untuk lihat statistik"
+              : "Mulai hari ini · Ketuk untuk statistik"}
           </span>
         </span>
         <ArrowRight className="h-3.5 w-3.5 text-white/45" />
       </button>
 
-      <div className="mt-4 flex items-end justify-between">
+      <div className="mt-4">
         <h3 className="font-display text-[17px] font-bold tracking-tight text-white">
           Lanjutkan
         </h3>
-        <span className="font-mono text-[7px] uppercase tracking-widest text-[#71717A]">
-          {carousel.length} lagu
-        </span>
       </div>
 
       <div className="-mr-4 mt-2.5 flex snap-x gap-2.5 overflow-x-auto pb-2 pr-4 no-scrollbar">
@@ -296,16 +296,16 @@ function HomeTab({
               key={item.id}
               type="button"
               onClick={() => onSelectTrack(index)}
-              className={`w-[108px] shrink-0 snap-start rounded-[18px] ${LIQUID_GLASS_CARD} p-1.5 text-left transition-colors active:bg-white/[0.12]`}
+              className={`w-[106px] shrink-0 snap-start rounded-[16px] ${LIQUID_GLASS_CARD} p-1.5 text-left transition-colors active:bg-white/[0.12]`}
             >
-              <span className="relative block aspect-square w-full overflow-hidden rounded-[13px] bg-[#26262E]">
+              <span className="relative block aspect-square w-full overflow-hidden rounded-[12px] bg-[#26262E]">
                 <Cover src={item.cover} alt={item.title} sizes="96px" />
               </span>
               <span className="mt-1.5 block truncate text-[9.5px] font-semibold text-white">
                 {item.title}
               </span>
               <span className="mt-0.5 block truncate text-[7.5px] text-[#71717A]">
-                {item.artist} · {formatSonaraTime(item.duration)}
+                {item.artist}
               </span>
             </button>
           );
@@ -515,7 +515,7 @@ function SearchTab({
         </label>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-1.5">
+      <div className="-mr-4 mt-3 flex flex-nowrap gap-1.5 overflow-x-auto pr-4 no-scrollbar">
         {filters.map((item) => {
           const Icon = item.icon;
           const selected = source === item.id;
@@ -525,14 +525,14 @@ function SearchTab({
               type="button"
               onClick={() => setSource(item.id)}
               aria-pressed={selected}
-              className={`flex min-h-[44px] items-center justify-center gap-1 rounded-[19px] border px-1.5 text-[8px] leading-tight transition-colors ${
+              className={`inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-[19px] border px-2.5 text-[8.5px] leading-tight transition-colors ${
                 selected
                   ? "border-white/35 bg-white/[0.24] font-bold text-white"
                   : "border-white/10 border-t-white/20 bg-white/[0.07] font-medium text-white/70"
               }`}
             >
               <Icon className="h-3 w-3 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              <span>{item.label}</span>
             </button>
           );
         })}
@@ -741,13 +741,13 @@ function LibraryTab({
         </button>
       </div>
 
-      <div className="-mr-4 mt-3 flex gap-1.5 overflow-x-auto pb-1 pr-4 no-scrollbar">
+      <div className="mt-3 flex flex-wrap gap-1.5">
         {LIBRARY_FILTERS.map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => setFilter(item)}
-            className={`min-h-[44px] shrink-0 rounded-[20px] border px-3.5 text-[9.5px] transition-colors ${
+            className={`min-h-[30px] shrink-0 rounded-[20px] border px-2.5 text-[9px] transition-colors ${
               filter === item
                 ? "border-white/35 bg-white/20 font-bold text-white"
                 : "border-white/[0.08] bg-white/[0.06] font-medium text-white/65"
@@ -921,15 +921,13 @@ function LibraryTab({
 }
 
 function ProfileTab({
-  favorites,
   onOpenAbout,
   onNotify,
 }: {
-  favorites: Set<string>;
   onOpenAbout: () => void;
   onNotify: (message: string) => void;
 }) {
-  const [qualityIdx, setQualityIdx] = useState(0);
+  const [qualityIdx, setQualityIdx] = useState(1);
   const [highRefresh, setHighRefresh] = useState(true);
   const quality = GLASS_QUALITIES[qualityIdx];
 
@@ -939,17 +937,16 @@ function ProfileTab({
         Kamu
       </h2>
 
-      <div
-        className={`mt-3 flex items-center gap-3 rounded-[18px] ${LIQUID_GLASS_CARD} p-3`}
-      >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/35 bg-gradient-to-br from-[#1DB954] to-[#059669] font-display text-[18px] font-bold text-black">
+      {/* Direct canvas user row matching ProfileScreen.kt */}
+      <div className="mt-3.5 flex items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/35 bg-gradient-to-br from-[#1DB954] to-[#059669] font-display text-[19px] font-bold text-black">
           R
         </span>
         <div className="min-w-0">
-          <p className="truncate text-[12px] font-bold text-white">
+          <p className="truncate text-[13px] font-bold text-white">
             Rifqi Aditya Febrian
           </p>
-          <p className="mt-0.5 truncate text-[8.5px] text-[#71717A]">
+          <p className="mt-0.5 truncate text-[9px] text-[#71717A]">
             Paket Premium Bebas Iklan
           </p>
         </div>
@@ -958,16 +955,16 @@ function ProfileTab({
       <button
         type="button"
         onClick={() => onNotify("Statistik mendengarkan dibuka")}
-        className={`mt-2.5 w-full rounded-[18px] ${LIQUID_GLASS_CARD} p-2.5 text-left transition-colors active:bg-white/[0.09]`}
+        className={`mt-4 w-full rounded-[22px] ${LIQUID_GLASS_CARD} p-3 text-left transition-colors active:bg-white/[0.09]`}
       >
         <div className="grid grid-cols-3 divide-x divide-white/[0.08]">
           {[
             { value: `${sonaraTracks.length}`, label: "Total Lagu" },
-            { value: `${favorites.size}`, label: "Disukai" },
-            { value: "1", label: "Playlist" },
+            { value: "0 m", label: "Menit Dengar" },
+            { value: "0 hari", label: "Streak Aktif" },
           ].map((stat) => (
-            <div key={stat.label} className="px-1.5 py-1 text-center">
-              <p className="font-display text-[14px] font-extrabold text-white">
+            <div key={stat.label} className="px-1 py-1 text-center">
+              <p className="font-display text-[13px] font-extrabold text-white">
                 {stat.value}
               </p>
               <p className="mt-0.5 text-[7.5px] font-medium text-[#71717A]">
@@ -1285,16 +1282,16 @@ function MiniPlayer({
 
   return (
     <div
-      className={`mb-1.5 flex h-[52px] items-center rounded-[24px] ${LIQUID_GLASS_PILL} px-1.5`}
+      className={`mb-1.5 flex h-[56px] items-center rounded-[32px] ${LIQUID_GLASS_PILL} px-2`}
     >
       <button
         type="button"
         onClick={onOpen}
         aria-label={`Buka pemutar ${track.title}`}
-        className="flex min-w-0 flex-1 self-stretch items-center gap-2 text-left"
+        className="flex min-w-0 flex-1 self-stretch items-center gap-2.5 text-left"
       >
-        <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-[9px] bg-[#26262E]">
-          <Cover src={track.cover} alt={track.title} sizes="36px" />
+        <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-[12px] bg-[#26262E]">
+          <Cover src={track.cover} alt={track.title} sizes="40px" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[10px] font-semibold leading-tight text-white">
@@ -1358,7 +1355,7 @@ function BottomNav({
 
   return (
     <nav
-      className={`flex h-12 items-center justify-around rounded-[24px] ${LIQUID_GLASS_PILL} px-1`}
+      className={`flex h-[54px] items-center justify-around rounded-[32px] ${LIQUID_GLASS_PILL} px-1.5`}
     >
       {TAB_ITEMS.map((item) => {
         const Icon = item.icon;
@@ -1370,23 +1367,23 @@ function BottomNav({
             onClick={() => onChange(item.id)}
             aria-label={item.label}
             aria-current={selected ? "page" : undefined}
-            className={`flex h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition-colors ${
+            className={`flex h-11 flex-1 flex-col items-center justify-center gap-0.5 transition-colors ${
               selected ? "text-white" : "text-white/55"
             }`}
           >
-            <span className="relative flex h-6 min-w-8 items-center justify-center rounded-full px-2">
+            <span className="relative flex h-6 min-w-9 items-center justify-center rounded-[16px] px-2.5">
               {selected && (
                 <motion.span
                   layoutId="sonaraActiveTabGlass"
                   transition={shouldReduce ? { duration: 0 } : SPRING_SNAPPY}
-                  className="absolute inset-0 rounded-full border border-white/25 bg-white/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]"
+                  className="absolute inset-0 rounded-[16px] bg-white/[0.24]"
                 />
               )}
               <Icon className="relative h-3.5 w-3.5" />
             </span>
             <span
-              className={`text-[7px] leading-none ${
-                selected ? "font-bold" : "font-medium"
+              className={`text-[7.5px] leading-none ${
+                selected ? "font-bold" : "font-normal"
               }`}
             >
               {item.label}
@@ -2051,7 +2048,6 @@ export default function SonaraApp({
       case "kamu":
         return (
           <ProfileTab
-            favorites={favorites}
             onOpenAbout={() => setAboutOpen(true)}
             onNotify={notify}
           />
@@ -2082,10 +2078,10 @@ export default function SonaraApp({
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-14 top-28 h-56 w-56 rounded-full opacity-20"
+        className="pointer-events-none absolute -right-14 top-20 h-56 w-56 rounded-full opacity-20 transition-opacity"
         style={{
           background:
-            "radial-gradient(circle, #6366F1 0%, rgba(148,163,184,0.45) 45%, transparent 72%)",
+            "radial-gradient(circle, #1DB954 0%, transparent 70%)",
         }}
       />
       {hasStarted && (

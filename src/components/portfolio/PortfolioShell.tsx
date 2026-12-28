@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { MotionConfig } from "framer-motion";
 import Navbar from "./Navbar";
 import ScrollProgress from "./ScrollProgress";
+import KineticIntro from "./KineticIntro";
 import HeroSection from "./HeroSection";
 import MarqueeTicker from "./MarqueeTicker";
 import ProjectsSection from "./ProjectsSection";
@@ -13,6 +14,11 @@ import ContactFooter from "./ContactFooter";
 export default function PortfolioShell() {
   const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
   const [phoneHighlighted, setPhoneHighlighted] = useState(false);
+  const [introComplete, setIntroComplete] = useState(false);
+
+  const handleIntroComplete = useCallback(() => {
+    setIntroComplete(true);
+  }, []);
 
   useEffect(() => {
     if ("scrollRestoration" in window.history) {
@@ -49,6 +55,7 @@ export default function PortfolioShell() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-canvas">
+        <KineticIntro onComplete={handleIntroComplete} />
         <ScrollProgress />
         <Navbar />
         <main className="flex-1">
@@ -56,6 +63,7 @@ export default function PortfolioShell() {
             selectedAppId={selectedAppId}
             onSelectApp={setSelectedAppId}
             phoneHighlighted={phoneHighlighted}
+            introReady={introComplete}
           />
           <MarqueeTicker />
           <ProjectsSection onOpenMobileApp={handleOpenMobileApp} />

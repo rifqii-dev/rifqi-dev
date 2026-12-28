@@ -9,8 +9,10 @@ import { EDITORIAL_EASE } from "@/lib/motion";
 export default function Navbar() {
   const shouldReduce = useReducedMotion();
   const [activeHref, setActiveHref] = useState<string | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const activeRef = useRef<string | null>(null);
+  const scrolledRef = useRef(false);
 
   useEffect(() => {
     const sections = navLinks
@@ -28,14 +30,12 @@ export default function Navbar() {
     let rafId: number | null = null;
     let needsMeasure = true;
     let offsets: { href: string; top: number }[] = [];
-    let maxDocHeight = 0;
 
     const measure = () => {
       offsets = sections.map((s) => ({
         href: s.href,
         top: s.el.offsetTop,
       }));
-      maxDocHeight = document.documentElement.scrollHeight;
       needsMeasure = false;
     };
 
@@ -45,12 +45,18 @@ export default function Navbar() {
         measure();
       }
       const scrollY = window.scrollY;
+      const scrolledNow = scrollY > 12;
+      if (scrolledNow !== scrolledRef.current) {
+        scrolledRef.current = scrolledNow;
+        setIsScrolled(scrolledNow);
+      }
       const viewportHeight = window.innerHeight;
+      const liveDocHeight = document.documentElement.scrollHeight;
       let next: string | null = null;
 
       if (scrollY < 160) {
         next = null;
-      } else if (scrollY + viewportHeight >= maxDocHeight - 40) {
+      } else if (scrollY + viewportHeight >= liveDocHeight - 60) {
         next = "#kontak";
       } else {
         const probe = scrollY + viewportHeight * 0.36;
@@ -102,7 +108,13 @@ export default function Navbar() {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-hairline bg-canvas">
+    <header
+      className={`sticky top-0 z-50 border-b transition-colors duration-200 ${
+        isScrolled
+          ? "border-ink/15 bg-canvas/90 backdrop-blur-md shadow-[0_1px_0_rgba(20,20,20,0.06)]"
+          : "border-hairline bg-canvas"
+      }`}
+    >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5 sm:px-6 sm:py-2 lg:px-8">
         <Link
           href="#home"
